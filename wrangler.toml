@@ -1,1 +1,11 @@
+name = "professor-eye"
 
+pages_build_output_dir = "."
+
+[functions]
+
+directory = "توابع"
+
+[vars]
+
+BOT_TOKEN = "9288360718:AAHvssWvzgIBKimHygnE9gN4hTRm1qHLH9M"
