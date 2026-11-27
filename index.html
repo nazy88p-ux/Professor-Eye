@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0a0a0a">
+  <title>سیستم بررسی اعتبار — Money Heist</title>
+  <style>
+    :root{--dark-red:#8b0000;--bright-red:#ff3030;--bg:#0a0a0a;--card:#111;--muted:#aaa}
+    *{box-sizing:border-box}
+    body{font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;background:radial-gradient(ellipse at top,#260000 0,#0a0a0a 55%);color:#ddd;margin:0;min-height:100vh;min-height:100dvh;display:flex;justify-content:center;align-items:center;padding:20px}
+    .container{width:min(100%,500px);background:linear-gradient(180deg,#1a0000 0%,#050505 100%);border:1px solid #8b0000;border-radius:22px;padding:clamp(20px,5vw,30px);text-align:center;box-shadow:0 0 30px #8b000055}
+    .mask{width:118px;height:118px;margin:0 auto 18px;border-radius:50%;border:3px solid #ff3030;display:grid;place-items:center;background:radial-gradient(circle,#3d0909,#111);font-size:64px;box-shadow:0 0 18px #ff000033}
+    h1{color:var(--bright-red);font-size:22px;margin:0 0 9px} h2{color:#fff;font-size:15px;font-weight:400;margin:0 0 22px}
+    .hint{font-size:13px;color:var(--muted);line-height:1.7;margin:0 0 14px}
+    input{width:100%;padding:15px;margin:8px 0 12px;background:#222;border:1px solid var(--dark-red);color:#fff;border-radius:9px;text-align:center;font-size:16px;outline:none}
+    input:focus{border-color:#ff4545;box-shadow:0 0 0 2px #ff303033} button{width:100%;padding:15px;background:var(--dark-red);color:#fff;border:0;border-radius:9px;font-weight:700;cursor:pointer;font-size:16px;transition:.2s}
+    button:hover{background:#d00}button:disabled{opacity:.65;cursor:wait}.result{margin-top:20px;padding:15px;border-right:4px solid var(--bright-red);background:#111;text-align:right;border-radius:8px;line-height:1.8;min-height:55px;overflow-wrap:anywhere}
+    .foot{font-size:11px;color:#888;margin:15px 0 0;line-height:1.7}.status{font-size:12px;color:#bbb;margin-top:12px;min-height:18px}
+  </style>
+</head>
+<body>
+  <main class="container">
+    <div class="mask" aria-hidden="true">🎭</div>
+    <h1>سیستم هوشمند بررسی کلاهبرداری</h1>
+    <h2>امنیت سایبری | بررسی اعتبار صفحات اینستاگرام</h2>
+    <p class="hint">نام کاربری را بدون @ وارد کنید. این نسخه فعلاً نمایشی است و حساب اینستاگرام را مستقیماً بررسی نمی‌کند.</p>
+    <form id="analyzeForm">
+      <input id="username" type="text" maxlength="30" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="آیدی اینستاگرام مورد نظر..." aria-label="نام کاربری اینستاگرام">
+      <button id="submitBtn" type="submit">شروع بررسی</button>
+    </form>
+    <div id="result" class="result" role="status" aria-live="polite">منتظر ورودی کاربر...</div>
+    <div id="status" class="status"></div>
+    <p class="foot">این ابزار دمو است؛ نتیجه آن را به‌عنوان تأیید قطعی امن یا کلاهبردار بودن یک حساب در نظر نگیرید.</p>
+  </main>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script>
+    const tg = window.Telegram?.WebApp;
+    if (tg) { tg.ready(); tg.expand(); try { tg.setHeaderColor('#0a0a0a'); tg.setBackgroundColor('#0a0a0a'); } catch(e) {} }
+    const form = document.getElementById('analyzeForm');
+    const input = document.getElementById('username');
+    const result = document.getElementById('result');
+    const statusEl = document.getElementById('status');
+    const button = document.getElementById('submitBtn');
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const username = input.value.trim().replace(/^@/, '');
+      if (!username) { result.textContent = 'لطفاً ابتدا آیدی را وارد کنید.'; input.focus(); return; }
+      if (!/^[A-Za-z0-9._]{1,30}$/.test(username)) { result.textContent = 'فرمت آیدی درست نیست. فقط حروف انگلیسی، عدد، نقطه و زیرخط مجاز است.'; return; }
+      button.disabled = true; button.textContent = 'در حال بررسی…'; statusEl.textContent = '';
+      result.textContent = 'در حال ارسال درخواست به سرویس…';
+      try {
+        const response = await fetch('/api/analyze', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({username, telegramInitData:tg?.initData || ''}) });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'درخواست ناموفق بود');
+        result.textContent = data.message;
+        statusEl.textContent = 'نسخه آزمایشی · بررسی واقعی حساب انجام نشده است.';
+        if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+      } catch (err) { result.textContent = 'ارتباط با سرویس برقرار نشد. لطفاً دوباره تلاش کنید.'; statusEl.textContent = ''; }
+      finally { button.disabled = false; button.textContent = 'شروع بررسی'; }
+    });
+  </script>
+</body>
+</html>
